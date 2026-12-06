@@ -15,6 +15,8 @@ use PHPUnit\Framework\TestCase;
  *
  * - `resources/golden-master.txt` was produced once by the original kata code (commit 77f1b75), before any
  *   refactoring.
+ * - `resources/golden-master-conjured.txt` covers the Conjured items, which the original code did not have. It was
+ *   produced by the first Conjured implementation (commit 2c5ed76), before the rules were merged.
  */
 final class GoldenMasterTest extends TestCase
 {
@@ -27,6 +29,8 @@ final class GoldenMasterTest extends TestCase
 
     private const string SULFURAS = 'Sulfuras, Hand of Ragnaros';
 
+    private const string CONJURED = 'Conjured Mana Cake';
+
     private const int LEGENDARY_QUALITY = 80;
 
     private const int DAYS = 3;
@@ -35,6 +39,15 @@ final class GoldenMasterTest extends TestCase
     public function behaviourMatchesTheOriginalCode(): void
     {
         self::assertSame(self::readReference('golden-master.txt'), self::simulateOriginalItems());
+    }
+
+    #[Test]
+    public function conjuredBehaviourMatchesTheFirstImplementation(): void
+    {
+        self::assertSame(
+            self::readReference('golden-master-conjured.txt'),
+            self::simulateEveryAllowedQuality(self::CONJURED),
+        );
     }
 
     private static function readReference(string $file): string
