@@ -23,10 +23,7 @@ $items = [
 
 $app = new GildedRose($items);
 
-$days = 2;
-if ((is_countable($argv) ? count($argv) : 0) > 1) {
-    $days = (int) $argv[1];
-}
+$days = isset($argv[1]) ? (int) $argv[1] : 2;
 
 for ($i = 0; $i < $days; $i++) {
     echo "-------- day {$i} --------" . PHP_EOL;
