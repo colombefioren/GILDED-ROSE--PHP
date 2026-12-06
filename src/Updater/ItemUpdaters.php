@@ -33,12 +33,12 @@ final readonly class ItemUpdaters
     public function __construct()
     {
         $this->byName = [
-            self::AGED_BRIE => new AgedBrieUpdater(),
-            self::BACKSTAGE_PASSES => new BackstagePassUpdater(),
+            self::AGED_BRIE => new DailyItemUpdater(new AgedBrieRule()),
+            self::BACKSTAGE_PASSES => new DailyItemUpdater(new BackstagePassRule()),
             self::SULFURAS => new SulfurasUpdater(),
         ];
-        $this->normal = new DegradingItemUpdater(self::NORMAL_DAILY_LOSS);
-        $this->conjured = new DegradingItemUpdater(self::CONJURED_DAILY_LOSS);
+        $this->normal = new DailyItemUpdater(new DegradingRule(self::NORMAL_DAILY_LOSS));
+        $this->conjured = new DailyItemUpdater(new DegradingRule(self::CONJURED_DAILY_LOSS));
     }
 
     public function updaterFor(string $name): ItemUpdater

@@ -9,7 +9,7 @@ use GildedRose\ItemState;
 /**
  * Gains quality faster as the concert approaches, and is worth nothing after it.
  */
-final readonly class BackstagePassUpdater implements ItemUpdater
+final readonly class BackstagePassRule implements QualityRule
 {
     /**
      * With fewer days left than this, a pass gains one more point.
@@ -19,14 +19,7 @@ final readonly class BackstagePassUpdater implements ItemUpdater
     private const int SECOND_BONUS_BELOW = 6;
 
     #[\Override]
-    public function afterOneDay(ItemState $today): ItemState
-    {
-        $tomorrow = $this->raiseQuality($today)->passOneDay();
-
-        return $tomorrow->isPastSellDate() ? $tomorrow->dropQuality() : $tomorrow;
-    }
-
-    private function raiseQuality(ItemState $today): ItemState
+    public function forTheDay(ItemState $today): ItemState
     {
         $raised = $today->increaseQuality();
         if ($today->sellIn < self::FIRST_BONUS_BELOW) {
@@ -37,5 +30,11 @@ final readonly class BackstagePassUpdater implements ItemUpdater
         }
 
         return $raised;
+    }
+
+    #[\Override]
+    public function oncePastSellDate(ItemState $state): ItemState
+    {
+        return $state->dropQuality();
     }
 }
