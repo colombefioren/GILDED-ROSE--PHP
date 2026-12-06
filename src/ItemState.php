@@ -28,9 +28,11 @@ final readonly class ItemState
         return $this->quality < self::MAX_QUALITY ? new self($this->sellIn, $this->quality + 1) : $this;
     }
 
-    public function decreaseQuality(): self
+    public function decreaseQuality(int $amount = 1): self
     {
-        return $this->quality > self::MIN_QUALITY ? new self($this->sellIn, $this->quality - 1) : $this;
+        return $this->quality > self::MIN_QUALITY
+            ? new self($this->sellIn, max(self::MIN_QUALITY, $this->quality - $amount))
+            : $this;
     }
 
     public function dropQuality(): self

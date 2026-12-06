@@ -17,6 +17,10 @@ final readonly class ItemUpdaters
 
     private const string CONJURED_PREFIX = 'Conjured';
 
+    private const int NORMAL_DAILY_LOSS = 1;
+
+    private const int CONJURED_DAILY_LOSS = 2;
+
     /**
      * @var array<string, ItemUpdater> the rules of the categories known by their exact name
      */
@@ -33,8 +37,8 @@ final readonly class ItemUpdaters
             self::BACKSTAGE_PASSES => new BackstagePassUpdater(),
             self::SULFURAS => new SulfurasUpdater(),
         ];
-        $this->normal = new NormalItemUpdater();
-        $this->conjured = new ConjuredItemUpdater();
+        $this->normal = new DegradingItemUpdater(self::NORMAL_DAILY_LOSS);
+        $this->conjured = new DegradingItemUpdater(self::CONJURED_DAILY_LOSS);
     }
 
     public function updaterFor(string $name): ItemUpdater
