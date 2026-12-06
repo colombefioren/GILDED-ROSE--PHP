@@ -12,15 +12,6 @@ final class GildedRose
 
     private const string SULFURAS = 'Sulfuras, Hand of Ragnaros';
 
-    private const int MIN_QUALITY = 0;
-
-    private const int MAX_QUALITY = 50;
-
-    /**
-     * An item whose sellIn goes below this value has passed its sell date.
-     */
-    private const int SELL_DATE = 0;
-
     /**
      * With fewer days left than this, a backstage pass gains one more point.
      */
@@ -38,63 +29,60 @@ final class GildedRose
     public function updateQuality(): void
     {
         foreach ($this->items as $item) {
-            $this->updateItem($item);
+            $today = new ItemState($item->sellIn, $item->quality);
+            $tomorrow = $this->afterOneDay($item->name, $today);
+            $this->write($tomorrow, $item);
         }
     }
 
-    private function updateItem(Item $item): void
+    private function afterOneDay(string $name, ItemState $today): ItemState
     {
-        if ($item->name === self::SULFURAS) {
-            return; // Legendary: never sold, never loses quality.
+        if ($name === self::SULFURAS) {
+            return $today; // Legendary: never sold, never loses quality.
         }
 
-        $this->updateQualityForTheDay($item);
-        --$item->sellIn;
-        if ($item->sellIn < self::SELL_DATE) {
-            $this->updateQualityOncePastSellDate($item);
-        }
+        $tomorrow = $this->changeQualityForTheDay($name, $today)->passOneDay();
+
+        return $tomorrow->isPastSellDate() ? $this->changeQualityOncePastSellDate($name, $tomorrow) : $tomorrow;
     }
 
-    private function updateQualityForTheDay(Item $item): void
+    private function changeQualityForTheDay(string $name, ItemState $today): ItemState
     {
-        match ($item->name) {
-            self::AGED_BRIE => $this->increaseQuality($item),
-            self::BACKSTAGE_PASSES => $this->raiseQualityBeforeConcert($item),
-            default => $this->decreaseQuality($item),
+        return match ($name) {
+            self::AGED_BRIE => $today->increaseQuality(),
+            self::BACKSTAGE_PASSES => $this->raiseQualityBeforeConcert($today),
+            default => $today->decreaseQuality(),
         };
     }
 
-    private function raiseQualityBeforeConcert(Item $item): void
+    private function raiseQualityBeforeConcert(ItemState $today): ItemState
     {
-        $this->increaseQuality($item);
-        if ($item->sellIn < self::FIRST_BONUS_BELOW) {
-            $this->increaseQuality($item);
+        $raised = $today->increaseQuality();
+        if ($today->sellIn < self::FIRST_BONUS_BELOW) {
+            $raised = $raised->increaseQuality();
         }
-        if ($item->sellIn < self::SECOND_BONUS_BELOW) {
-            $this->increaseQuality($item);
+        if ($today->sellIn < self::SECOND_BONUS_BELOW) {
+            $raised = $raised->increaseQuality();
         }
+
+        return $raised;
     }
 
-    private function updateQualityOncePastSellDate(Item $item): void
+    private function changeQualityOncePastSellDate(string $name, ItemState $state): ItemState
     {
-        match ($item->name) {
-            self::AGED_BRIE => $this->increaseQuality($item),
-            self::BACKSTAGE_PASSES => $item->quality = 0,
-            default => $this->decreaseQuality($item),
+        return match ($name) {
+            self::AGED_BRIE => $state->increaseQuality(),
+            self::BACKSTAGE_PASSES => $state->dropQuality(),
+            default => $state->decreaseQuality(),
         };
     }
 
-    private function increaseQuality(Item $item): void
+    /**
+     * The only place that modifies an item.
+     */
+    private function write(ItemState $state, Item $item): void
     {
-        if ($item->quality < self::MAX_QUALITY) {
-            ++$item->quality;
-        }
-    }
-
-    private function decreaseQuality(Item $item): void
-    {
-        if ($item->quality > self::MIN_QUALITY) {
-            --$item->quality;
-        }
+        $item->sellIn = $state->sellIn;
+        $item->quality = $state->quality;
     }
 }
