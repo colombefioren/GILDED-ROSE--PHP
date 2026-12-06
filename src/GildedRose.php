@@ -38,40 +38,50 @@ final class GildedRose
     public function updateQuality(): void
     {
         foreach ($this->items as $item) {
-            if ($item->name !== self::AGED_BRIE and $item->name !== self::BACKSTAGE_PASSES) {
-                if ($item->name !== self::SULFURAS) {
-                    $this->decreaseQuality($item);
-                }
-            } else {
-                $this->increaseQuality($item);
-                if ($item->name === self::BACKSTAGE_PASSES) {
-                    if ($item->sellIn < self::FIRST_BONUS_BELOW) {
-                        $this->increaseQuality($item);
-                    }
-                    if ($item->sellIn < self::SECOND_BONUS_BELOW) {
-                        $this->increaseQuality($item);
-                    }
-                }
-            }
-
-            if ($item->name !== self::SULFURAS) {
-                --$item->sellIn;
-            }
-
-            if ($item->sellIn < self::SELL_DATE) {
-                if ($item->name !== self::AGED_BRIE) {
-                    if ($item->name !== self::BACKSTAGE_PASSES) {
-                        if ($item->name !== self::SULFURAS) {
-                            $this->decreaseQuality($item);
-                        }
-                    } else {
-                        $item->quality = $item->quality - $item->quality;
-                    }
-                } else {
-                    $this->increaseQuality($item);
-                }
-            }
+            $this->updateItem($item);
         }
+    }
+
+    private function updateItem(Item $item): void
+    {
+        if ($item->name === self::SULFURAS) {
+            return; // Legendary: never sold, never loses quality.
+        }
+
+        $this->updateQualityForTheDay($item);
+        --$item->sellIn;
+        if ($item->sellIn < self::SELL_DATE) {
+            $this->updateQualityOncePastSellDate($item);
+        }
+    }
+
+    private function updateQualityForTheDay(Item $item): void
+    {
+        match ($item->name) {
+            self::AGED_BRIE => $this->increaseQuality($item),
+            self::BACKSTAGE_PASSES => $this->raiseQualityBeforeConcert($item),
+            default => $this->decreaseQuality($item),
+        };
+    }
+
+    private function raiseQualityBeforeConcert(Item $item): void
+    {
+        $this->increaseQuality($item);
+        if ($item->sellIn < self::FIRST_BONUS_BELOW) {
+            $this->increaseQuality($item);
+        }
+        if ($item->sellIn < self::SECOND_BONUS_BELOW) {
+            $this->increaseQuality($item);
+        }
+    }
+
+    private function updateQualityOncePastSellDate(Item $item): void
+    {
+        match ($item->name) {
+            self::AGED_BRIE => $this->increaseQuality($item),
+            self::BACKSTAGE_PASSES => $item->quality = 0,
+            default => $this->decreaseQuality($item),
+        };
     }
 
     private function increaseQuality(Item $item): void
