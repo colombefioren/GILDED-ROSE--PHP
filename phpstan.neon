@@ -1,16 +1,18 @@
 includes:
-    - vendor/symplify/phpstan-extensions/config/config.neon
     - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-phpunit/rules.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
 
 parameters:
+    # max is the highest level
+    level: max
     paths:
         - src
         - tests
         - fixtures
 
-    # max is the highest level
-    level: max
-
-    checkGenericClassInNonGenericObjectType: false
-
-    checkMissingIterableValueType: false
+    ignoreErrors:
+        # The kata forbids changing Item, so its useless cast stays as published.
+        -
+            identifier: cast.useless
+            path: src/Item.php
