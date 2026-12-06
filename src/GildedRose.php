@@ -6,7 +6,7 @@ namespace GildedRose;
 
 use GildedRose\Updater\ItemUpdaters;
 
-final class GildedRose
+final readonly class GildedRose
 {
     /**
      * @param Item[] $items
