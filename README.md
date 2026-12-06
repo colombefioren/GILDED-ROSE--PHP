@@ -50,6 +50,15 @@ A rule is a small class behind an interface, and the steps of a day are shared b
 
 None found. 45,402 scenarios were compared with the original code, with every integer quality from -20 to 120, and the results are identical.
 
+## Choices and the alternatives rejected
+
+- **Interface and small classes, not closures or one `match`.** A rule has a name, can be tested alone and can take a parameter (`DegradingRule(2)`). A `match` over names would keep all categories in one place that every change must edit. Closures would make the rules anonymous.
+- **Composition, not a base class.** `DailyItemUpdater` receives a `QualityRule`, so the shared steps live once without a parent that every updater depends on. The cost is one more interface; a template-method base class, as in the teacher's Java, would be equally valid.
+- **`Sulfuras` outside the day steps.** It changes nothing, so it implements `ItemUpdater` directly instead of providing two empty rules.
+- **A registry built once, with a default.** An `if` chain on names would grow with every category. The registry maps exact names; only the `Conjured` family is matched by prefix, and near-misses (`conjured Mana Cake`, `Mana Cake Conjured`) are tested to pin it.
+- **`ItemState` apart from `Item`.** `Item` cannot be changed, so the rules compute on an immutable copy and one method writes it back. Changing `Item` directly would spread the writes over every rule.
+- **No rejection of a quality outside 0 to 50.** The original code accepts it, and a refactoring keeps behaviour, so it is recorded in tests instead of refused.
+
 ## The six principles
 
 | Principle | Status | Evidence |
