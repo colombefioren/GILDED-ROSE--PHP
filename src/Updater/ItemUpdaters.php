@@ -15,12 +15,16 @@ final readonly class ItemUpdaters
 
     private const string SULFURAS = 'Sulfuras, Hand of Ragnaros';
 
+    private const string CONJURED_PREFIX = 'Conjured';
+
     /**
      * @var array<string, ItemUpdater> the rules of the categories known by their exact name
      */
     private array $byName;
 
     private ItemUpdater $normal;
+
+    private ItemUpdater $conjured;
 
     public function __construct()
     {
@@ -30,10 +34,12 @@ final readonly class ItemUpdaters
             self::SULFURAS => new SulfurasUpdater(),
         ];
         $this->normal = new NormalItemUpdater();
+        $this->conjured = new ConjuredItemUpdater();
     }
 
     public function updaterFor(string $name): ItemUpdater
     {
-        return $this->byName[$name] ?? $this->normal;
+        return $this->byName[$name]
+            ?? (str_starts_with($name, self::CONJURED_PREFIX) ? $this->conjured : $this->normal);
     }
 }

@@ -84,6 +84,30 @@ final class GildedRoseTest extends TestCase
     /**
      * @return iterable<string, array{int, int, int, int}>
      */
+    public static function conjuredItemDays(): iterable
+    {
+        yield 'before the sell date it loses 2' => [3, 6, 2, 4];
+        yield 'on the last day before the sell date it still loses 2' => [1, 6, 0, 4];
+        yield 'once the sell date has passed it loses 4' => [0, 6, -1, 2];
+        yield 'it never goes below 0' => [10, 1, 9, 0];
+        yield 'with nothing left it stays at 0' => [10, 0, 9, 0];
+        yield 'with 3 left after the sell date it stops at 0' => [0, 3, -1, 0];
+        yield 'it loses exactly the 4 left' => [0, 4, -1, 0];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function namesStartingWithConjured(): iterable
+    {
+        yield 'only the prefix' => ['Conjured'];
+        yield 'before another special name' => ['Conjured Aged Brie'];
+        yield 'before the legendary name' => ['Conjured Sulfuras, Hand of Ragnaros'];
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int, int}>
+     */
     public static function sulfurasDays(): iterable
     {
         yield 'nothing changes' => [10, 80, 10, 80];
@@ -120,6 +144,7 @@ final class GildedRoseTest extends TestCase
         yield 'shortened' => ['Sulfuras'];
         yield 'other concert' => ['Backstage passes to another concert'];
         yield 'the word Conjured is only a prefix' => ['Mana Cake Conjured'];
+        yield 'Conjured needs its capital letter' => ['conjured Mana Cake'];
         yield 'an empty name' => [''];
     }
 
@@ -156,10 +181,21 @@ final class GildedRoseTest extends TestCase
     }
 
     #[Test]
-    public function aConjuredItemIsNotRecognisedYetAndLosesQualityLikeANormalItem(): void
+    #[DataProvider('conjuredItemDays')]
+    public function aConjuredItemLosesQualityTwiceAsFast(
+        int $sellIn,
+        int $quality,
+        int $expectedSellIn,
+        int $expectedQuality,
+    ): void {
+        $this->assertOneDay(self::CONJURED, $sellIn, $quality, $expectedSellIn, $expectedQuality);
+    }
+
+    #[Test]
+    #[DataProvider('namesStartingWithConjured')]
+    public function anyNameStartingWithConjuredIsAConjuredItem(string $name): void
     {
-        $this->assertOneDay(self::CONJURED, 3, 6, 2, 5);
-        $this->assertOneDay(self::CONJURED, 0, 6, -1, 4);
+        $this->assertOneDay($name, 5, 10, 4, 8);
     }
 
     #[Test]
