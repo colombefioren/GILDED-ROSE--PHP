@@ -18,10 +18,23 @@ final class GildedRose
 
     public function updateQuality(): void
     {
+        // Checked first, so that an invalid entry leaves the whole inventory untouched.
+        foreach ($this->items as $item) {
+            $this->requireItem($item);
+        }
+
         foreach ($this->items as $item) {
             $today = new ItemState($item->sellIn, $item->quality);
             $tomorrow = $this->updaters->updaterFor($item->name)->afterOneDay($today);
             $this->write($tomorrow, $item);
+        }
+    }
+
+    private function requireItem(mixed $entry): void
+    {
+        // The docblock promises Item[], but PHP does not check what an array holds.
+        if (! $entry instanceof Item) {
+            throw new \InvalidArgumentException('each inventory entry must be an Item');
         }
     }
 

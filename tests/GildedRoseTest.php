@@ -136,6 +136,17 @@ final class GildedRoseTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function entriesThatAreNotItems(): iterable
+    {
+        yield 'null' => [null];
+        yield 'a string' => ['Aged Brie'];
+        yield 'an array' => [['Aged Brie', 10, 20]];
+        yield 'an object that is not an Item' => [new \stdClass()];
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function namesThatOnlyLookSpecial(): iterable
@@ -264,6 +275,34 @@ final class GildedRoseTest extends TestCase
 
         self::assertSame(19, $first->quality);
         self::assertSame(21, $second->quality);
+    }
+
+    #[Test]
+    #[DataProvider('entriesThatAreNotItems')]
+    public function anEntryThatIsNotAnItemIsRejectedAndTheInventoryIsLeftUntouched(mixed $notAnItem): void
+    {
+        $valid = new Item(self::NORMAL, 10, 20);
+        // @phpstan-ignore argument.type
+        $gildedRose = new GildedRose([$valid, $notAnItem]);
+
+        try {
+            $gildedRose->updateQuality();
+            self::fail('An entry that is not an Item should be rejected');
+        } catch (\InvalidArgumentException $error) {
+            self::assertSame('each inventory entry must be an Item', $error->getMessage());
+        }
+
+        self::assertEquals(new Item(self::NORMAL, 10, 20), $valid);
+    }
+
+    #[Test]
+    public function anInventoryThatIsNotAnArrayIsRejectedAtConstruction(): void
+    {
+        $this->expectException(\TypeError::class);
+
+        $gildedRose = new GildedRose(null); // @phpstan-ignore argument.type
+
+        self::fail('An inventory that is not an array should not be accepted: ' . $gildedRose::class);
     }
 
     #[Test]
