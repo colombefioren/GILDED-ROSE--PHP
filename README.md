@@ -50,6 +50,17 @@ A rule is a small class behind an interface, and the steps of a day are shared b
 
 None found. 45,402 scenarios were compared with the original code, with every integer quality from -20 to 120, and the results are identical.
 
+## The six principles
+
+| Principle | Status | Evidence |
+| --- | --- | --- |
+| Nommer | acquis | Item names, bounds and thresholds are typed constants; methods are named after the business step (`forTheDay`, `oncePastSellDate`). |
+| Découper en fonctions | acquis | `GildedRose::updateQuality()` is a loop that delegates; each class does one thing. |
+| Maîtriser les effets de bord | partiel | One method writes to an `Item` (`GildedRose::write`), and the whole inventory is checked before anything changes. The `Item` itself stays mutable because the kata forbids changing it. |
+| Préférer l'immuable | partiel | `ItemState`, the updaters, the rules and `GildedRose` are `readonly`. Same limit as above for `Item`. |
+| Traiter les erreurs | acquis | An entry that is not an `Item` is rejected with an explicit message that a test checks. No behaviour is invented for odd qualities. |
+| Éviter la duplication | acquis | The steps of a day exist once (`DailyItemUpdater`); normal and conjured items are one rule with a parameter. A new category touches two files: its rule and `ItemUpdaters`. |
+
 ## Tests
 
 - `tests/GildedRoseTest.php`: the rules case by case, with the boundaries and the out-of-range qualities.
