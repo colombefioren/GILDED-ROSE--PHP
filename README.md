@@ -1,148 +1,64 @@
-# GildedRose Kata - PHP Version
+# Gilded Rose in PHP
 
-See the [top level readme](../README.md) for general information about this exercise. This is the PHP version of the
-GildedRose Kata.
+The [Gilded Rose kata](https://github.com/emilybache/GildedRose-Refactoring-Kata) refactored step by step, then extended with "Conjured" items. The rules are in [`GildedRoseRequirements.md`](GildedRoseRequirements.md). The `Item` class is not modified, as the kata requires.
 
-## Installation
+## Run it
 
-The kata uses:
-
-- [8.0+](https://www.php.net/downloads.php)
-- [Composer](https://getcomposer.org)
-
-Recommended:
-
-- [Git](https://git-scm.com/downloads)
-
-See [GitHub cloning a repository](https://help.github.com/en/articles/cloning-a-repository) for details on how to
-create a local copy of this project on your computer.
+PHP 8.3 or later and [Composer](https://getcomposer.org) are required.
 
 ```sh
-git clone git@github.com:emilybache/GildedRose-Refactoring-Kata.git
-```
-
-or
-
-```shell script
-git clone https://github.com/emilybache/GildedRose-Refactoring-Kata.git
-```
-
-Install all the dependencies using composer
-
-```shell script
-cd ./GildedRose-Refactoring-Kata/php
 composer install
+composer tests      # PHPUnit: unit tests, golden masters, approval tests
+composer check-cs   # ECS, PER-CS style
+composer phpstan    # PHPStan, level max, with the strict rules
+composer check      # the three above, in this order
 ```
 
-## Dependencies
+Print the stock over several days:
 
-The project uses composer to install:
-
-- [PHPUnit](https://phpunit.de/)
-- [ApprovalTests.PHP](https://github.com/approvals/ApprovalTests.php)
-- [PHPStan](https://github.com/phpstan/phpstan)
-- [Easy Coding Standard (ECS)](https://github.com/symplify/easy-coding-standard)
-
-## Folders
-
-- `src` - contains the two classes:
-    - `Item.php` - this class should not be changed
-    - `GildedRose.php` - this class needs to be refactored, and the new feature added
-- `tests` - contains the tests
-    - `GildedRoseTest.php` - starter test.
-        - Tip: ApprovalTests has been included as a dev dependency, see the PHP version of
-          the [Theatrical Players Refactoring Kata](https://github.com/emilybache/Theatrical-Players-Refactoring-Kata/)
-          for an example
-- `Fixture`
-    - `texttest_fixture.php` this could be used by an ApprovalTests, or run from the command line
-
-## Fixture
-
-To run the fixture from the php directory:
-
-```shell
-php .\fixtures\texttest_fixture.php 10
+```sh
+php fixtures/texttest_fixture.php 10
 ```
 
-Change **10** to the required days.
+## Design
 
-## Testing
+| File | Role |
+| --- | --- |
+| `src/GildedRose.php` | Checks every entry first, then asks the registry for a rule. It is the only place that modifies an `Item`. |
+| `src/ItemState.php` | `sellIn` and `quality` as an immutable `readonly` value that carries the bounds of the quality. |
+| `src/Updater/ItemUpdaters.php` | Chooses the updater from the item name. |
+| `src/Updater/ItemUpdater.php` | The interface of an updater: it computes the state of the next day and changes nothing. |
+| `src/Updater/DailyItemUpdater.php` | The steps of a day, written once. |
+| `src/Updater/QualityRule.php` and its implementations | What differs per category: how the quality changes before and after the sell date. |
+| `src/Updater/SulfurasUpdater.php` | The legendary item does not change. |
 
-PHPUnit is configured for testing, a composer script has been provided. To run the unit tests, from the root of the PHP
-project run:
+To add a category, write its `QualityRule` and register it in `ItemUpdaters`.
 
-```shell script
-composer tests
-```
+A rule is a small class behind an interface, and the steps of a day are shared by composition (`DailyItemUpdater` receives a rule) rather than by inheritance. Several categories therefore use the same steps without a base class that they all depend on.
 
-A Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias pu="composer tests"`), the same
-PHPUnit `composer tests` can be run:
+### Rules beyond the original code
 
-```shell script
-pu.bat
-```
+- A name that starts with `Conjured` loses quality twice as fast as a normal item.
+- An inventory entry that is not an `Item` throws an `InvalidArgumentException`, before any item is changed. A missing inventory or a missing name is already refused by PHP through the declared types.
 
-### Tests with Coverage Report
+### What is deliberately not changed
 
-To run all test and generate a html coverage report run:
+- A quality outside 0 to 50 is not rejected: the original code processes it, so it still is.
+- Names are matched exactly.
 
-```shell script
-composer test-coverage
-```
+### Differences from the original code
 
-The test-coverage report will be created in /builds, it is best viewed by opening /builds/**index.html** in your
-browser.
+None found. 45,402 scenarios were compared with the original code, with every integer quality from -20 to 120, and the results are identical.
 
-The [XDEbug](https://xdebug.org/download) extension is required for generating the coverage report.
+## Tests
 
-## Code Standard
+- `tests/GildedRoseTest.php`: the rules case by case, with the boundaries and the out-of-range qualities.
+- `tests/GoldenMasterTest.php`: 3,690 combinations of name, sellIn and quality over 3 days, compared with files that are never regenerated from the current code. `golden-master.txt` was produced by the original kata code, `golden-master-conjured.txt` by the first Conjured implementation.
+- `tests/ItemStateTest.php`: the state cannot be modified.
+- `tests/ApprovalTest.php`: the approval tests that come with the kata, approved in `tests/approvals/`.
 
-Easy Coding Standard (ECS) is configured for style and code standards, **PSR-12** is used. The current code is not upto
-standard!
+The approvals library is installed from its `Main` branch, as the kata asks, and raises PHP deprecations in its own code; they are ignored in `phpunit.xml`.
 
-### Check Code
+## License
 
-To check code, but not fix errors:
-
-```shell script
-composer check-cs
-``` 
-
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias cc="composer check-cs"`), the same
-PHPUnit `composer check-cs` can be run:
-
-```shell script
-cc.bat
-```
-
-### Fix Code
-
-ECS provides may code fixes, automatically, if advised to run --fix, the following script can be run:
-
-```shell script
-composer fix-cs
-```
-
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias fc="composer fix-cs"`), the same
-PHPUnit `composer fix-cs` can be run:
-
-```shell script
-fc.bat
-```
-
-## Static Analysis
-
-PHPStan is used to run static analysis checks:
-
-```shell script
-composer phpstan
-```
-
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias ps="composer phpstan"`), the same
-PHPUnit `composer phpstan` can be run:
-
-```shell script
-ps.bat
-```
-
-**Happy coding**!
+The original kata is published under the [MIT license](license.txt).
